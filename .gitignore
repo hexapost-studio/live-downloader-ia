@@ -1,0 +1,22 @@
+# Ignorer les vidéos téléchargées
+*.mp4
+*.mkv
+*.webm
+*.mp3
+*.m4a
+*.vtt
+*.srt
+
+# Fichiers Temporaires yt-dlp
+*.part
+*.ytdl
+
+# Fichier de cookies (Sécurité)
+cookies.txt
+
+# Mac OS
+.DS_Store
+
+# Python
+__pycache__/
+*.pyc

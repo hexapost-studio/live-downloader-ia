@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  downloader:
+    build: .
+    image: live-downloader-app
+    container_name: yt-live-downloader
+    # This prevents the container from stopping unless explicitly asked
+    # which is great for recovering from computer sleep or docker daemon restarts
+    restart: unless-stopped
+    volumes:
+      - .:/downloads
+    # We will pass the video URL as an environment variable or command default
+    # If the user doesn't provide one, it will just exit.
+    environment:
+      - VIDEO_URL=${VIDEO_URL:-""}
+      - VIDEO_TYPE=${VIDEO_TYPE:-"live"}
+      - VIDEO_FORMAT=${VIDEO_FORMAT:-""}
+    command: >
+      sh -c '
+      if [ -z "$VIDEO_URL" ]; then
+        echo "Please set the VIDEO_URL environment variable to download."
+        exit 1
+      fi
+      
+      ARGS="--type $VIDEO_TYPE"
+      if [ -n "$VIDEO_FORMAT" ]; then
+        ARGS="$ARGS --format \"$VIDEO_FORMAT\""
+      fi
+      
+      eval "python /app/download.py $ARGS \"$VIDEO_URL\""
+      '

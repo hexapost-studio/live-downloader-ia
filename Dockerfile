@@ -1,5 +1,4 @@
-# Utilisez une image Python légère officielle
-FROM python:3.9-slim
+FROM python:3.11-slim
 
 # Installez ffmpeg, qui est nécessaire pour yt-dlp (fusion audio/vidéo)
 RUN apt-get update && \
@@ -13,12 +12,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copiez le script de téléchargement
-COPY download.py .
+# Copiez le script de téléchargement et l'application
+COPY . .
 
-# Définissez le répertoire par défaut pour l'exécution.
-# Nous allons monter le volume de l'hôte ici.
-WORKDIR /downloads
-
-# Le point d'entrée exécutera le script python
-ENTRYPOINT ["python", "/app/download.py"]
+# Le point d'entrée exécutera le serveur Flask
+ENV FLASK_APP=app.py
+ENTRYPOINT ["flask", "run", "--host=0.0.0.0"]

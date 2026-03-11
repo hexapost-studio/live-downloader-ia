@@ -20,10 +20,13 @@ def check_ffmpeg():
 import os
 import argparse
 
-def download_video(url, download_type, custom_format):
+def download_video(url, download_type, custom_format, output_folder=""):
     """
     Downloads a video/audio using yt-dlp with flexible, modular options.
     """
+    if os.path.exists('cookies.txt'):
+        print("Found cookies.txt! Using it for authentication to bypass restrictions.")
+    
     if download_type == 'audio':
         output_path = "%(title)s_%(upload_date)s.%(ext)s"
         default_format = 'bestaudio/best'
@@ -36,14 +39,18 @@ def download_video(url, download_type, custom_format):
     else:
         output_path = "%(title)s_%(upload_date)s.%(ext)s"
         # Prefer highly compressed AV1 or VP9 codecs for 720p to save massive disk space
-        default_format = 'bestvideo[vcodec^=av01][height<=720]+bestaudio/bestvideo[vcodec^=vp9][height<=720]+bestaudio/bestvideo[height<=720]+bestaudio/best[height<=720]'
+        default_format = 'bestvideo+bestaudio/best'
         merge_format = 'mp4'
 
     # Use the requested format or fallback to the smart defaults
     final_format = custom_format if custom_format else default_format
 
+    if output_folder:
+        output_path = os.path.join(output_folder, output_path)
+
     ydl_opts = {
         'format': final_format,
+        'format_sort': ['res:720', 'vcodec:av01', 'vcodec:vp9'] if download_type not in ['audio', 'notebooklm'] else [],
         'outtmpl': output_path,
         'embed_metadata': True,
         
@@ -59,9 +66,9 @@ def download_video(url, download_type, custom_format):
         },
         
         # --- PERSISTENCE & RESILIENCE ---
-        'retries': 'infinite',
-        'fragment_retries': 'infinite',
-        'extractor_retries': 'infinite',
+        'retries': 100,
+        'fragment_retries': 100,
+        'extractor_retries': 100,
         'retry_sleep': 'exp=1:3600',
         
         'progress_hooks': [lambda d: print(f"Status: {d['status']}, {d.get('_default_template', '')}") if d['status'] == 'downloading' else None],
@@ -116,21 +123,35 @@ def download_video(url, download_type, custom_format):
 
     print(f"Starting {download_type} download for: {url}")
     print(f"Format: {final_format}")
+    if output_folder:
+         print(f"Output folder: {output_folder}")
     
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
              ydl.download([url])
+        return True, "Download successful"
     except Exception as e:
+        import traceback
         print(f"An error occurred: {e}")
+        traceback.print_exc()
+        return False, str(e)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Modular Video Downloader")
     parser.add_argument("url", help="URL to download")
     parser.add_argument("--type", choices=['live', 'vod', 'audio', 'notebooklm'], default='live', help="Type of download to optimize for (default: live)")
     parser.add_argument("--format", help="Override default yt-dlp format selection")
+    parser.add_argument("--folder", help="Target output folder inside /downloads", default="")
     
     check_ffmpeg()
     args = parser.parse_args()
     
-    download_video(args.url, args.type, args.format)
+    out_dir = args.folder if args.folder else ""
+    if out_dir and not out_dir.startswith("/"):
+         # Make relative to current dir if not absolute
+         out_dir = os.path.join(os.getcwd(), out_dir)
+         if not os.path.exists(out_dir):
+             os.makedirs(out_dir, exist_ok=True)
+             
+    download_video(args.url, args.type, args.format, out_dir)
 

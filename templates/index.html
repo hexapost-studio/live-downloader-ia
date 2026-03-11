@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Downloader IA</title>
+    <!-- TailwindCSS via CDN for Rapid UI Prototyping -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: '#0f172a',
+                        card: '#1e293b',
+                        accent: '#3b82f6',
+                        accentHover: '#2563eb'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            /* Suble animated gradient background */
+            background: linear-gradient(-45deg, #0f172a, #1e1b4b, #172554, #0f172a);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-glow:focus {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+            border-color: #3b82f6;
+        }
+
+        .btn-hover {
+            transition: all 0.3s ease;
+        }
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(59, 130, 246, 0.4);
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="glass-panel w-full max-w-2xl rounded-2xl p-8 relative overflow-hidden">
+        <!-- Decorative blob -->
+        <div class="absolute -top-32 -left-32 w-64 h-64 bg-blue-600 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
+        <div class="absolute -bottom-32 -right-32 w-64 h-64 bg-purple-600 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
+
+        <div class="relative z-10 text-center mb-8">
+            <h1 class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-500 mb-2">Live Downloader IA</h1>
+            <p class="text-slate-400 text-sm">Zéro dépendance. Rapatriement Haute Résilience.</p>
+        </div>
+
+        <form id="downloadForm" class="space-y-6 relative z-10">
+            <!-- URL Input -->
+            <div>
+                <label for="url" class="block text-sm font-medium text-slate-300 mb-1">URL de la vidéo (YouTube, Twitch, etc.)</label>
+                <input type="url" id="url" name="url" required 
+                    class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none input-glow transition-all"
+                    placeholder="https://www.youtube.com/watch?v=...">
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Folder Name -->
+                <div>
+                    <label for="folder" class="block text-sm font-medium text-slate-300 mb-1">Dossier de destination cible (Optionnel)</label>
+                    <input type="text" id="folder" name="folder" 
+                        class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white placeholder-slate-500 focus:outline-none input-glow transition-all"
+                        placeholder="Ex: Projet-Alpha">
+                </div>
+
+                <!-- Type Selector -->
+                <div>
+                    <label for="type" class="block text-sm font-medium text-slate-300 mb-1">Profil d'extraction</label>
+                    <div class="relative">
+                        <select id="type" name="type" 
+                            class="w-full bg-slate-800/50 border border-slate-600 rounded-lg px-4 py-3 text-white appearance-none focus:outline-none input-glow transition-all cursor-pointer">
+                            <option value="live" selected>🔴 Live (Résiste aux coupures, Mpeg-TS)</option>
+                            <option value="notebooklm">🤖 NotebookLM (Audio 64k + Text VTT)</option>
+                            <option value="vod">📺 VOD Classique (MP4 Standard)</option>
+                            <option value="audio">🎵 Audio Uniquement (Haute Qualité)</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-400">
+                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submitBtn" 
+                class="w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white font-semibold py-4 px-6 rounded-lg btn-hover relative overflow-hidden group mt-4">
+                <span class="relative z-10 flex items-center justify-center gap-2" id="btnText">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Lancer l'Extraction
+                </span>
+            </button>
+        </form>
+
+        <!-- Dynamic Status Section (Hidden by default) -->
+        <div id="statusSection" class="mt-8 hidden relative z-10 transition-all duration-500 opacity-0 transform translate-y-4">
+            <h3 class="text-lg font-medium text-white mb-4 border-b border-slate-700 pb-2">Tâches en cours</h3>
+            <div id="tasksContainer" class="space-y-3">
+                <!-- Task items will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('downloadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            
+            // Visual feedback
+            const originalText = btnText.innerHTML;
+            btnText.innerHTML = '<svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Initialisation...';
+            btn.classList.add('opacity-80', 'cursor-not-allowed');
+            btn.disabled = true;
+
+            const payload = {
+                url: document.getElementById('url').value,
+                folder: document.getElementById('folder').value,
+                type: document.getElementById('type').value
+            };
+
+            try {
+                const res = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    document.getElementById('url').value = ''; // clear only URL
+                    showStatusSection();
+                    pollStatus();
+                } else {
+                    alert('Erreur: ' + (data.error || 'Erreur inconnue'));
+                }
+            } catch (err) {
+                alert('Erreur de connexion au serveur');
+            } finally {
+                // Restore button
+                setTimeout(() => {
+                    btnText.innerHTML = originalText;
+                    btn.classList.remove('opacity-80', 'cursor-not-allowed');
+                    btn.disabled = false;
+                }, 1000);
+            }
+        });
+
+        function showStatusSection() {
+            const section = document.getElementById('statusSection');
+            section.classList.remove('hidden');
+            // Small delay to allow display flex/block to apply before animating opacity
+            setTimeout(() => {
+                section.classList.remove('opacity-0', 'translate-y-4');
+                section.classList.add('opacity-100', 'translate-y-0');
+            }, 50);
+        }
+
+        let pollingInterval = null;
+
+        async function pollStatus() {
+            if (pollingInterval) return; // Already polling
+            
+            showStatusSection();
+            
+            const updateUI = async () => {
+                try {
+                    const res = await fetch('/api/status');
+                    const tasks = await res.json();
+                    
+                    const container = document.getElementById('tasksContainer');
+                    container.innerHTML = '';
+                    
+                    let activeCount = 0;
+                    
+                    const taskKeys = Object.keys(tasks).reverse(); // Newest first
+                    
+                    if (taskKeys.length === 0) {
+                        container.innerHTML = '<p class="text-slate-500 text-sm italic">Aucune tâche répertoriée.</p>';
+                        clearInterval(pollingInterval);
+                        pollingInterval = null;
+                        return;
+                    }
+
+                    taskKeys.forEach(id => {
+                        const task = tasks[id];
+                        let statusColor, statusIcon, statusText;
+                        
+                        if (task.status === 'downloading') {
+                            activeCount++;
+                            statusColor = 'text-blue-400';
+                            statusIcon = '<div class="w-2 h-2 bg-blue-500 rounded-full pulse-dot mr-2"></div>';
+                            statusText = 'En cours de téléchargement...';
+                        } else if (task.status === 'completed') {
+                            statusColor = 'text-green-400';
+                            statusIcon = '<svg class="w-4 h-4 text-green-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>';
+                            statusText = 'Terminé';
+                        } else {
+                            statusColor = 'text-red-400';
+                            statusIcon = '<svg class="w-4 h-4 text-red-500 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>';
+                            statusText = 'Échec: ' + (task.message || 'Erreur');
+                        }
+
+                        // Truncate URL for display
+                        const shortUrl = task.url.length > 40 ? task.url.substring(0, 40) + '...' : task.url;
+
+                        const taskEl = document.createElement('div');
+                        taskEl.className = 'bg-slate-800/40 border border-slate-700 rounded-lg p-4 flex flex-col justify-between transition-all hover:bg-slate-800/60';
+                        taskEl.innerHTML = `
+                            <div class="flex justify-between items-start mb-2">
+                                <a href="${task.url}" target="_blank" class="text-sm text-slate-300 hover:text-white truncate font-medium max-w-[70%]">${shortUrl}</a>
+                                <span class="text-xs font-mono bg-slate-700 px-2 py-1 rounded text-slate-300">${task.folder || 'Défaut'}</span>
+                            </div>
+                            <div class="flex items-center text-sm ${statusColor}">
+                                ${statusIcon}
+                                <span>${statusText}</span>
+                            </div>
+                        `;
+                        container.appendChild(taskEl);
+                    });
+
+                    // Stop polling if nothing is active
+                    if (activeCount === 0) {
+                        clearInterval(pollingInterval);
+                        pollingInterval = null;
+                    }
+
+                } catch (err) {
+                    console.error('Error polling status:', err);
+                }
+            };
+
+            await updateUI();
+            pollingInterval = setInterval(updateUI, 2500);
+        }
+
+        // Check status on load in case we refresh
+        pollStatus();
+    </script>
+</body>
+</html>
